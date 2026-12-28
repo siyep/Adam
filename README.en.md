@@ -5,7 +5,7 @@
 ## One-line Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/siyep/Adam-VPS-Manager/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/siyep/Adam/main/install.sh | sudo bash
 ```
 
 
