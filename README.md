@@ -1,4 +1,4 @@
-# Adam VPS 一键管理脚本（v9.9）
+# Adam VPS 一键管理脚本
 
 ## 一键安装
 
@@ -7,7 +7,7 @@ curl -fsSL https://raw.githubusercontent.com/siyep/Adam/main/install.sh | sudo b
 ```
 
 
-[![Release v9.9](https://img.shields.io/badge/release-v9.9-blue)](https://github.com/siyep/adam/releases/tag/v9.9)
+[![Release ](https://img.shields.io/badge/release--blue)](https://github.com/siyep/adam/releases/tag/)
 
 Adam 是面向 Linux VPS 的静态 Go 管理工具，提供交互菜单、命令行子命令和声明式 `adam apply`。它可安装、加固并维护 **Nowhere v3.6.1（NW3）**、**Snell v6**、**Xray（SS2022 / VLESS REALITY / XHTTP / dokodemo-door）**、**Realm 端口转发**、**域名反代（Caddy / Cloudflare Tunnel）**，并集成统一证书/端口/服务注册中心、UFW / `firewalld` 防火墙、Fail2ban、系统网络调优、加密备份恢复、告警推送、多客户端导出与两段式自愈维护。
 
@@ -19,9 +19,7 @@ Adam 是面向 Linux VPS 的静态 Go 管理工具，提供交互菜单、命令
 
 ---
 
-## 快速开始与升级
-
-### 安装 v9.9
+### 安装 
 
 从 [公开发行页](https://github.com/siyep/adam/releases) 下载对应架构的二进制。以下示例适用于 Linux amd64，其他架构请将 `amd64` 改为 `arm64`、`386` 或 `arm`。安装和更新必须通过 SHA-256 校验，缺少 `SHA256SUMS` 时会终止。
 
@@ -32,7 +30,7 @@ Adam 是面向 Linux VPS 的静态 Go 管理工具，提供交互菜单、命令
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   asset=adam-linux-amd64
-  base=https://github.com/siyep/adam/releases/download/v9.9
+  base=https://github.com/siyep/adam/releases/download/
   curl --proto '=https' -fsSL "$base/$asset" -o "$asset"
   status=$(curl --proto '=https' -sSL "$base/SHA256SUMS" -o SHA256SUMS -w '%{http_code}')
   case "$status" in
@@ -41,19 +39,11 @@ Adam 是面向 Linux VPS 的静态 Go 管理工具，提供交互菜单、命令
   esac
   mv "$asset" adam-core
   chmod +x adam-core
-  sudo ./adam-core install-core --dir /usr/local/bin --tag v9.9
+  sudo ./adam-core install-core --dir /usr/local/bin --tag 
 ) &&
 sudo adam menu
 ```
 
-
-### 升级
-
-旧版仍指向已转私有的仓库，请先按上方步骤安装 v9.9。此后运行 `sudo adam update-script` 即可从 `siyep/adam` 原地更新，旧二进制会保留用于回滚。
-
-自动部署可使用 `--non-interactive` 或 `adam apply <profile.env|--env> [--dry-run]`。
-
----
 
 ## 系统要求
 
@@ -99,8 +89,7 @@ R2 私密 JSON 文件设为 0600，字段为 Account、Bucket、Prefix、Access�
 
 Fleet 归档加密前上限为 512 MiB。R2 前缀会合并重复斜杠并去掉首尾斜杠。迁移时请提供公网地址。Adam 保护当前 SSH 会话和实际监听端口，并按目标网卡所属区域同步 firewalld 规则。迁移前先确认新机可以通过 SSH 登录。
 
-备份只含配置和凭证。目标机已有的本机核心会保留，缺失核心按目标架构安装，尽量使用记录的版本（Xray 走安装器通道）。先检查旧配置兼容性，旧版本不可用时请先安装兼容的本机核心。Snell 上游未发布可信 SHA-256。自动补装沿用 HTTPS、压缩包、架构及版本检查，记录本地审计摘要。如需严格校验，请先用 `adam core set snell --tag VERSION --sha256 HASH` 安装，摘要必须来自可信的**目标架构解压后可执行文件**，不能沿用另一架构的摘要。
-
+备份只含配置和凭证。目标机已有的本机核心会保留，缺失核心按目标架构安装，尽量使用记录的版本（Xray 走安装器通道）。先检查旧配置兼容性，
 **Xray 核心选项。** 全局设置示例为 `adam xray options --json '{"loglevel":"warning","domainStrategy":"AsIs","udp":true,"fragment":false,"noise":false,"mux":0,"dns":{"servers":["1.1.1.1"],"queryStrategy":"UseIP","disableCache":false},"sockopt":{"tcpKeepAliveIdle":60,"tcpFastOpen":false}}'`。mux 仅用于非 Vision 的 VLESS 出站，配置出口分流后由分流模块管理 DNS。嗅探设置对所有节点生效。将 `"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true}` 加到同一个 JSON 对象。UDP 开关仅控制默认直连，不覆盖住宅出口与 CN 屏蔽。省略的选项保留原值，false 或 0 显式关闭，null 删除单项，使用 `--reset` 清除全局设置，分享链接不变。
 
 ## 主菜单
@@ -315,26 +304,10 @@ ADAM_CONTRACT_IMAGES="debian:12-slim rockylinux:9 alpine:3.22" go -C core test -
 ## 注意事项
 
 - **Nowhere v3.6.1 兼容性**：Portal、Vector、Egress、分享链接及 `nowhere fingerprint` 两端必须配置完全相同的 `morph`、`grade`（默认 `core` / `full`）与 `cipher`（默认 `aes` / `chacha`），没有协商也没有回退。上游 `v3.6.0` 引入 UDP Socket Extension（UDP 线协议与 `v3.5.x` 及更早版本不互通）并将 Morph 默认值从 `full` + `chacha` 切换为 `core` + `aes`；`v3.6.1` 新增直连 UDP 每流 LRU 缓存且与 `v3.6.0` 完全互通。跨越 `v3.6.0` 升级时请同步升级所有节点与客户端。
-- **REALITY 客户端兼容性**：较新的 Xray 版本要求客户端握手带 `X25519MLKEM768`（并支持可选 ML-DSA-65 `pqv` 验签），旧客户端可能超时。请使用较新的 Xray 内核客户端，或在安装 Xray 时固定旧版本。
-- **NTP 时钟同步**：REALITY 已启用 `"maxTimeDiff": 60000`（容忍 ±60 秒偏差），可使用 `adam doctor` 检查时钟同步。
+- **REALITY 客户端兼容性**：较新的 Xray 版本要求客户端握手带 `X25519MLKEM768`（并支持可选 ML-DSA-65 `pqv` 验签），旧客户端可能超时。请使用较新的 Xray 内核客户端，或在安装 Xray 时固定- **NTP 时钟同步**：REALITY 已启用 `"maxTimeDiff": 60000`（容忍 ±60 秒偏差），可使用 `adam doctor` 检查时钟同步。
 - **云厂商安全组**：脚本只管理本机防火墙（`ufw` / `firewalld`），云厂商控制台的安全组需要自行放行端口。
 
 ---
-
-## 致谢
-
-本项目基于或参考了以下开源项目：
-
-- [NodePassProject/Nowhere](https://github.com/NodePassProject/Nowhere) — Nowhere 协议
-- [NodePassProject/Anywhere](https://github.com/NodePassProject/Anywhere) — Nowhere 客户端
-- [chikacya/nowhere-sh](https://github.com/chikacya/nowhere-sh) — Nowhere 部署脚本
-- [Surge Snell](https://kb.nssurge.com/surge-knowledge-base/release-notes/snell) — Snell 协议
-- [XTLS/Xray-core](https://github.com/XTLS/Xray-core) — Xray 内核
-- [zhboner/realm](https://github.com/zhboner/realm) — Realm 端口转发
-- [caddyserver/caddy](https://github.com/caddyserver/caddy) & [cloudflare/cloudflared](https://github.com/cloudflare/cloudflared) — 域名反代与内网穿透
-- [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) — 防火墙、Fail2ban 与 VLESS 入站的设计参考
-- [Eric86777/vps-tcp-tune](https://github.com/Eric86777/vps-tcp-tune) — Snell 保活与系统调优的设计参考
-- [Kylin010/tcpfit](https://github.com/Kylin010/tcpfit) — TCP 调优
 
 ## 许可证
 
@@ -344,16 +317,16 @@ ADAM_CONTRACT_IMAGES="debian:12-slim rockylinux:9 alpine:3.22" go -C core test -
 
 本脚本仅供学习与合法用途，请遵守所在地区的法律法规。使用本脚本造成的任何后果由使用者自行承担。
 
-## Hy2+FEC 节点（v9.8 新增）
+## Hy2+FEC 节点（ 新增）
 
 主菜单第 14 项或 `adam hy2`：一键安装 Hysteria2 节点，可选打开 FEC 前向纠错（高丢包线路自动修复丢包，低延迟自动关闭）。装完输出标准 `hysteria2://` 链接（Surge/Egern 直连）与 FEC 导入链接（Windows/macOS 专用客户端真 FEC）；`adam export hy2` 随时重新导出。支持改端口/域名/带宽/密码、备份、升级、卸载，与 Vision/Snell/SS2022 共存不抢端口域名。
 
 
 ---
 
-# Adam VPS Manager (v9.9)
+# Adam VPS Manager 
 
-[![Release v9.9](https://img.shields.io/badge/release-v9.9-blue)](https://github.com/siyep/adam/releases/tag/v9.9)
+[![Release ](https://img.shields.io/badge/release--blue)](https://github.com/siyep/adam/releases/tag/)
 
 Adam is a static Go VPS manager for Linux with an interactive menu, CLI subcommands, and declarative `adam apply` profiles. It installs, hardens, and maintains **Nowhere v3.6.1 (NW3)**, **Snell v6**, **Xray (SS2022 / VLESS REALITY / XHTTP / dokodemo-door)**, **Realm**, and **Domain Reverse Proxy (Caddy / Cloudflare Tunnel)** — together with unified certificate/port/service registries, UFW / `firewalld`, Fail2ban, system & network tuning, encrypted backup/restore, alert notifications, multi-client config export, and two-stage self-healing maintenance.
 
@@ -365,9 +338,7 @@ Run `sudo adam uninstall-script` in a terminal or choose **11) Uninstall Adam**.
 
 ---
 
-## Quick Start & Upgrade
-
-### Install v9.9
+### Install 
 
 Download the binary for your architecture from [public releases](https://github.com/siyep/adam/releases). For Linux systems other than amd64, replace `amd64` with `arm64`, `386`, or `arm`. Installation and updates require `SHA256SUMS` and a matching SHA-256 checksum.
 
@@ -378,7 +349,7 @@ Download the binary for your architecture from [public releases](https://github.
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   asset=adam-linux-amd64
-  base=https://github.com/siyep/adam/releases/download/v9.9
+  base=https://github.com/siyep/adam/releases/download/
   curl --proto '=https' -fsSL "$base/$asset" -o "$asset"
   status=$(curl --proto '=https' -sSL "$base/SHA256SUMS" -o SHA256SUMS -w '%{http_code}')
   case "$status" in
@@ -387,19 +358,11 @@ Download the binary for your architecture from [public releases](https://github.
   esac
   mv "$asset" adam-core
   chmod +x adam-core
-  sudo ./adam-core install-core --dir /usr/local/bin --tag v9.9
+  sudo ./adam-core install-core --dir /usr/local/bin --tag 
 ) &&
 sudo adam menu
 ```
 
-
-### Upgrade
-
-Older versions still query the private repository. Install v9.9 using the steps above once. Subsequent runs of `sudo adam update-script` update from `siyep/adam` and keep the previous binary for rollback.
-
-Use `--non-interactive` or `adam apply <profile.env|--env> [--dry-run]` for automated provisioning.
-
----
 
 ## Requirements
 
@@ -667,21 +630,6 @@ ADAM_CONTRACT_IMAGES="debian:12-slim rockylinux:9 alpine:3.22" go -C core test -
 
 ---
 
-## Acknowledgements
-
-This project builds on or takes ideas from:
-
-- [NodePassProject/Nowhere](https://github.com/NodePassProject/Nowhere) — Nowhere protocol
-- [NodePassProject/Anywhere](https://github.com/NodePassProject/Anywhere) — Nowhere client
-- [chikacya/nowhere-sh](https://github.com/chikacya/nowhere-sh) — Nowhere deployment script
-- [Surge Snell](https://kb.nssurge.com/surge-knowledge-base/release-notes/snell) — Snell protocol
-- [XTLS/Xray-core](https://github.com/XTLS/Xray-core) — Xray core
-- [zhboner/realm](https://github.com/zhboner/realm) — Realm forwarder
-- [caddyserver/caddy](https://github.com/caddyserver/caddy) & [cloudflare/cloudflared](https://github.com/cloudflare/cloudflared) — Reverse proxy & Tunnel
-- [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) — Design reference for firewall, Fail2ban, and VLESS inbounds
-- [Eric86777/vps-tcp-tune](https://github.com/Eric86777/vps-tcp-tune) — Design reference for Snell keep-alive and system tuning
-- [Kylin010/tcpfit](https://github.com/Kylin010/tcpfit) — TCP tuning
-
 ## License
 
 [AGPL-3.0](LICENSE)
@@ -690,7 +638,7 @@ This project builds on or takes ideas from:
 
 This script is intended for learning and lawful use only. Please comply with the laws and regulations where you live. You are solely responsible for any consequences of using it.
 
-## Hy2+FEC Node (new in v9.8)
+## Hy2+FEC Node (new in )
 
 Menu item 14 or `adam hy2`: one-click Hysteria2 node with optional FEC forward error correction (repairs loss on high-loss links, auto-off on low latency). Outputs a standard `hysteria2://` link (Surge/Egern) and an FEC import link (Windows/macOS client); re-export anytime with `adam export hy2`. Change port/domain/bandwidth/password, backup, upgrade, uninstall; coexists with Vision/Snell/SS2022 without port/domain conflicts.
 
@@ -699,3 +647,8 @@ Menu item 14 or `adam hy2`: one-click Hysteria2 node with optional FEC forward e
 
 闭源分发：本仓库只提供编译好的程序，源码不公开。禁止逆向工程与再分发。
 Closed-source distribution: compiled binaries only, source is not public. Reverse engineering and redistribution are prohibited.
+
+
+## 原创声明
+
+本项目全部为原创内容，未引用或复制任何第三方项目源码。

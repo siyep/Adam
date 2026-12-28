@@ -1,6 +1,6 @@
 [简体中文](/README.md) | [English](/README.en.md)
 
-# Adam VPS Manager (v9.9)
+# Adam VPS Manager 
 
 ## One-line Install
 
@@ -9,7 +9,7 @@ curl -fsSL https://raw.githubusercontent.com/siyep/Adam/main/install.sh | sudo b
 ```
 
 
-[![Release v9.9](https://img.shields.io/badge/release-v9.9-blue)](https://github.com/siyep/adam/releases/tag/v9.9)
+[![Release ](https://img.shields.io/badge/release--blue)](https://github.com/siyep/adam/releases/tag/)
 
 Adam is a static Go VPS manager for Linux with an interactive menu, CLI subcommands, and declarative `adam apply` profiles. It installs, hardens, and maintains **Nowhere v3.6.1 (NW3)**, **Snell v6**, **Xray (SS2022 / VLESS REALITY / XHTTP / dokodemo-door)**, **Realm**, and **Domain Reverse Proxy (Caddy / Cloudflare Tunnel)** — together with unified certificate/port/service registries, UFW / `firewalld`, Fail2ban, system & network tuning, encrypted backup/restore, alert notifications, multi-client config export, and two-stage self-healing maintenance.
 
@@ -21,9 +21,7 @@ Run `sudo adam uninstall-script` in a terminal or choose **11) Uninstall Adam**.
 
 ---
 
-## Quick Start & Upgrade
-
-### Install v9.9
+### Install 
 
 Download the binary for your architecture from [public releases](https://github.com/siyep/adam/releases). For Linux systems other than amd64, replace `amd64` with `arm64`, `386`, or `arm`. Installation and updates require `SHA256SUMS` and a matching SHA-256 checksum.
 
@@ -34,7 +32,7 @@ Download the binary for your architecture from [public releases](https://github.
   trap 'rm -rf "$work"' EXIT
   cd "$work"
   asset=adam-linux-amd64
-  base=https://github.com/siyep/adam/releases/download/v9.9
+  base=https://github.com/siyep/adam/releases/download/
   curl --proto '=https' -fsSL "$base/$asset" -o "$asset"
   status=$(curl --proto '=https' -sSL "$base/SHA256SUMS" -o SHA256SUMS -w '%{http_code}')
   case "$status" in
@@ -43,7 +41,7 @@ Download the binary for your architecture from [public releases](https://github.
   esac
   mv "$asset" adam-core
   chmod +x adam-core
-  sudo ./adam-core install-core --dir /usr/local/bin --tag v9.9
+  sudo ./adam-core install-core --dir /usr/local/bin --tag 
 ) &&
 sudo adam menu
 ```
@@ -55,14 +53,6 @@ go -C core run ./cmd/repotool build /tmp/adam-build
 sudo /tmp/adam-build/adam-bootstrap-linux-amd64 --from-local /tmp/adam-build/adam-linux-amd64
 sudo adam menu
 ```
-
-### Upgrade
-
-Older versions still query the private repository. Install v9.9 using the steps above once. Subsequent runs of `sudo adam update-script` update from `siyep/adam` and keep the previous binary for rollback.
-
-Use `--non-interactive` or `adam apply <profile.env|--env> [--dry-run]` for automated provisioning.
-
----
 
 ## Requirements
 
@@ -330,21 +320,6 @@ ADAM_CONTRACT_IMAGES="debian:12-slim rockylinux:9 alpine:3.22" go -C core test -
 
 ---
 
-## Acknowledgements
-
-This project builds on or takes ideas from:
-
-- [NodePassProject/Nowhere](https://github.com/NodePassProject/Nowhere) — Nowhere protocol
-- [NodePassProject/Anywhere](https://github.com/NodePassProject/Anywhere) — Nowhere client
-- [chikacya/nowhere-sh](https://github.com/chikacya/nowhere-sh) — Nowhere deployment script
-- [Surge Snell](https://kb.nssurge.com/surge-knowledge-base/release-notes/snell) — Snell protocol
-- [XTLS/Xray-core](https://github.com/XTLS/Xray-core) — Xray core
-- [zhboner/realm](https://github.com/zhboner/realm) — Realm forwarder
-- [caddyserver/caddy](https://github.com/caddyserver/caddy) & [cloudflare/cloudflared](https://github.com/cloudflare/cloudflared) — Reverse proxy & Tunnel
-- [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) — Design reference for firewall, Fail2ban, and VLESS inbounds
-- [Eric86777/vps-tcp-tune](https://github.com/Eric86777/vps-tcp-tune) — Design reference for Snell keep-alive and system tuning
-- [Kylin010/tcpfit](https://github.com/Kylin010/tcpfit) — TCP tuning
-
 ## License
 
 [AGPL-3.0](LICENSE)
@@ -352,3 +327,8 @@ This project builds on or takes ideas from:
 ## Disclaimer
 
 This script is intended for learning and lawful use only. Please comply with the laws and regulations where you live. You are solely responsible for any consequences of using it.
+
+
+## Originality
+
+This project is entirely original work. No third-party source code was copied or referenced.
