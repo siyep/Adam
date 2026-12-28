@@ -2,6 +2,13 @@
 
 # Adam VPS Manager (v9.9)
 
+## One-line Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/siyep/Adam-VPS-Manager/main/install.sh | sudo bash
+```
+
+
 [![Release v9.9](https://img.shields.io/badge/release-v9.9-blue)](https://github.com/siyep/adam/releases/tag/v9.9)
 
 Adam is a static Go VPS manager for Linux with an interactive menu, CLI subcommands, and declarative `adam apply` profiles. It installs, hardens, and maintains **Nowhere v3.6.1 (NW3)**, **Snell v6**, **Xray (SS2022 / VLESS REALITY / XHTTP / dokodemo-door)**, **Realm**, and **Domain Reverse Proxy (Caddy / Cloudflare Tunnel)** — together with unified certificate/port/service registries, UFW / `firewalld`, Fail2ban, system & network tuning, encrypted backup/restore, alert notifications, multi-client config export, and two-stage self-healing maintenance.
