@@ -69,44 +69,6 @@ XanMod 内核仅支持 `x86_64` 且不能在 LXC / OpenVZ 等容器类虚拟化�
 
 ---
 
-## v9.9 更新内容
-
-自更新与安装统一使用公开发行版的 `vX.Y` 标签和 `adam-linux-<arch>` 文件。
-
-## v9.8 更新内容
-
-- **Surge 导出新增 VLESS**：Surge 客户端配置导出新增 vision、xhttp-reality、xhttp-tls、xhttp-cdn 节点（此前仅 Snell/SS2022），映射 encryption、reality-mldsa65-verify、client-fingerprint（randomized/edge/ios 归一化为 chrome）；非法值整条跳过，不输出半截配置。
-
-## v9.6 更新内容
-
-- **Snell DNS stub 兜底**：新装时首个有效 nameserver 为回环 stub（如 `127.0.0.53`）则 Snell 上游默认 `8.8.8.8, 1.1.1.1`；新增端口继承主端口 DNS，手动 DNS 在安装/更新/修复时保留，非法上游（回环/未指定/组播）拒绝。
-
-## v9.5 更新内容
-
-**单向告警。** 在自动维护菜单选 23，从本机权限为 `0600` 的文件导入到 `/etc/adam/notify.json`。以下地址仅作示例。
-```json
-{"node_id":"edge","cooldown_hours":12,"channels":[{"kind":"webhook","url":"https://example.org/alerts"}]}
-```
-节点填别名。Telegram 填 `token` 和 `chat`，Bark 填 HTTPS 推送地址，ntfy 和 webhook 填 HTTPS 地址，可选 Bearer 令牌。凭证只存本机，不开放监听端口。自愈反复重启、证书续签失败或剩余不足 14 天、备份失败和巡检异常共用推送通道。冷却 6–24 小时，默认 12 小时。恢复通知附带抑制次数，测试不受冷却限制。状态文件 `/var/lib/adam/notify-state.json` 权限为 0600。
-
-```text
-adam notify status --json
-adam notify test --json
-adam integrity init --json
-adam integrity verify --notify --json
-adam doctor --smoke --json
-adam fleet audit --baseline /etc/adam/fleet-baseline.json --nodes edge,exit --notify --json
-adam fleet upgrade --core realm --version v2.9.7 --canary --canary-node edge --dry-run --json
-adam export render --all --out ./profiles-new --json
-adam fleet relink --node exit --new-ip 203.0.113.10 --json
-```
-
-**完整性与灰度。** 仅在可信机器上初始化。自动维护菜单 24 将 SHA-256 摘要及服务、cron、容器白名单保存到 `/var/lib/adam/integrity.json`，重新初始化会接受当前状态。校验只读。每台 Snell 目标机的 `/etc/adam/snell.sha256` 应填写可信的解压后可执行文件摘要，权限 0600。每日维护在已有基线和节点清单时执行巡检。可选的节点期望基线（0600）示例为 `{"versions":{"realm":"v2.9.7"},"zram":true,"realm_udp_timeout":60}`。先预演，再将 `--dry-run` 换成 `--yes` 执行，加 `--canary-only` 可只做试点。逐台验证完整性、版本和监听端口，失败即停。退出码 1 表示运行或 SSH 错误，2 为参数或权限错误，10 为漂移，11 为完整性异常，12 为回滚验证成功，13 为回滚失败。遇到 13 请检查 `alert_failed` 并立即人工介入。
-
-**离线导出与迁移。** 输出目录须为新目录。单端可用 `--client surge|egern|mihomo|singbox` 替代 `--all`。可信本机模板 `--template` 必须保留 `{{.Body}}`，可使用 `{{.Client}}` 和 `{{.Count}}`。本机可用 `--override-addr host:port`，多机离线用 `--fragments DIR --inventory FILE`，将各机 `adam export --format FORMAT --raw` 结果保存为 `DIR/<别名>/{surge,mihomo,singbox}.raw`，权限 0600。Egern 复用 Surge 数据。JSON 仅返回路径、数量与摘要，成品含凭证，请妥善保管。
-
-清单的 `Via` 描述客户端链路。实际 Realm 中转边另存于 `<清单路径>.relays.json`（0600），例如 `[{"from":"edge","to":"exit","rule":"001","target_host":"exit.example.org","target_port":443,"protocol":"xray","send_proxy":false}]`。填写真实规则 ID 和当前目标，Snell 禁开 PROXY。预览确认后再加 `--apply --yes --re-export`。恢复时指定 `--node` 和 `--new-ip` 后确认联动，自动化可显式加 `--relink`。先核实 SSH 主机密钥。
-
 ### 核心版本与主节点管理
 
 **12）核心版本管理** 支持 Xray、Realm、Snell 和 Nowhere。示例为 `adam core set xray --tag v26.11.9`、`adam core list xray`、`adam core rollback xray --index 1`（或 2）、`adam core unlock xray`。Nowhere 须先配置角色。Snell 须用 `--sha256` 提供解压后可执行文件的可信摘要。锁定后跳过自动升级。Xray 使用候选核心测试现有配置，其他核心在独立 Linux 网络命名空间内短暂试运行，无法隔离时中止替换。请保护 `/var/lib/adam/core-history`，其中保存二进制、配置、凭证和 Xray 地理数据。
@@ -140,69 +102,6 @@ Fleet 归档加密前上限为 512 MiB。R2 前缀会合并重复斜杠并去掉
 备份只含配置和凭证。目标机已有的本机核心会保留，缺失核心按目标架构安装，尽量使用记录的版本（Xray 走安装器通道）。先检查旧配置兼容性，旧版本不可用时请先安装兼容的本机核心。Snell 上游未发布可信 SHA-256。自动补装沿用 HTTPS、压缩包、架构及版本检查，记录本地审计摘要。如需严格校验，请先用 `adam core set snell --tag VERSION --sha256 HASH` 安装，摘要必须来自可信的**目标架构解压后可执行文件**，不能沿用另一架构的摘要。
 
 **Xray 核心选项。** 全局设置示例为 `adam xray options --json '{"loglevel":"warning","domainStrategy":"AsIs","udp":true,"fragment":false,"noise":false,"mux":0,"dns":{"servers":["1.1.1.1"],"queryStrategy":"UseIP","disableCache":false},"sockopt":{"tcpKeepAliveIdle":60,"tcpFastOpen":false}}'`。mux 仅用于非 Vision 的 VLESS 出站，配置出口分流后由分流模块管理 DNS。嗅探设置对所有节点生效。将 `"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true}` 加到同一个 JSON 对象。UDP 开关仅控制默认直连，不覆盖住宅出口与 CN 屏蔽。省略的选项保留原值，false 或 0 显式关闭，null 删除单项，使用 `--reset` 清除全局设置，分享链接不变。
-
-## v9.3 更新内容
-
-- **Snell v6 加固**：最新版发现改为以官方发布说明结果为起点二次探测，覆盖 `rc1` 与跨 patch 预发布、接受连字符 tag，并区分网络失败与 404，确保能拉到官方最新测试版/正式版。ARMv7 改为明确报错（官方 v6 已砍 `linux-armv7l`）。健康检查改用 `version.txt` 比版本并放宽超时。
-- **Snell 更新安全**：新增 `SNELL_AUTO_UPDATE_POLICY`（`all` / `stable-only` / `notify-only`），向导里 beta 通道自动更新默认关，新大版本与预发布升级改为告警而非静默应用。`unsafe-raw` 默认只监听回环地址，公网监听需显式开启。
-- **Snell 配置**：新增自定义 DNS 上游（`dns`）与 `egress-interface`（含 systemd/OpenRC 能力注入）、`--listen-host`，写配置时清除 legacy `obfs`/`ipv6` 字段，Surge 导出仅 v6+ 写 `mode=`，reuse/TFO 开关，多端口可原地改配，按端口看日志与 `SNELL_LOG_LEVEL`，深度健康检查，下载 SHA-256 改为 append-only 审计日志。
-  - 新装时若 `/etc/resolv.conf` 中首个有效 nameserver 为回环地址（如 `127.0.0.53`），Snell 默认使用 `8.8.8.8, 1.1.1.1`，否则沿用系统解析。可用 `--dns-servers 9.9.9.9,1.1.1.1` 指定上游，填 `-` 或 `none` 使用系统解析。新增端口默认继承主端口 DNS。保留已有设置，不修改系统 DNS 文件。
-- **Nowhere 跟随上游**：上游仍为 `v3.6.1`；分享链接始终显式写 `net=tcp`（UDP 原本已有 `net=udp`），对齐上游分享 URL 说明。
-
-## v9.1 更新内容
-
-- **全面跟进 Nowhere `v3.6.1`（`TARGET_NW_VERSION="v3.6.1"`）**：
-  - 对齐上游 `v3.6.0+` 默认 Morph 配置：Portal/Egress 向导、Egress URL 解析与 `adam apply` 默认档位均更新为 `grade=core` + `cipher=aes`。
-  - 服务端 URL（`portal://`、`vector://`、`egress://`、`nowhere fingerprint`）以及 `nowhere://` 分享链接、`anywhere://` 深链与二维码始终显式写出 `morph=1&grade=<grade>&cipher=<cipher>`（或 `morph=0`），彻底避免跨越 `v3.5.x` / `v3.6.x` 及新旧客户端时默认参数漂移。
-  - 新增 `v3.6.0` 跨大版本安全护栏（UDP Socket Extension 线协议不兼容 + Morph 默认值切换）：自动更新禁止静默跨过 `v3.6.0`，交互式 `update` / `select-version` 会弹出对端确认，非交互升级需显式传入 `--peers-upgraded`，并补全中英双语 `v3.6.0` 与 `v3.6.1`（直连 UDP 每流 LRU 缓存）升级提示。
-- **Nowhere 稳定性与体验修复**：
-  - 修复 `config.txt` 与 `adam config` 中 Morph Prelude 始终显示为空（`MORPH_TCP_PRELUDE_VALUE` / `MORPH_UDP_PRELUDE_VALUE`）的问题；常用运维命令提示按 `systemd` / OpenRC / 容器环境自适应，区分无 init 环境下的 `adam logs` 报错提示。
-  - 修复 `backup` / `restore` 校验白名单，支持备份与恢复 `acme.sh`（`letsencrypt-dns`）在 `/etc/nowhere/certs/<domain>/*.pem` 下的证书文件；向导与 ACME 流程增加 `acme.sh` 安装前置检查与安装引导。
-  - 修复 Egress 模式下 `adam nowhere-repair` 丢弃 `EGRESS_HANDSHAKE_TIMEOUT` 的问题；`tls=1` 临时缺失指纹时不再丢弃全部链接，改为降级展示可用分享链接并给出告警。
-  - 修复 Egress URL 解析与粘贴清洗为上游“首个有效重复参数生效”语义；修复 OpenRC 下 `adam doctor` 误报 `/etc/nowhere/.service.env`（`0640`）权限告警；为低权端口绑定/权限受限启动失败补充定向 root 回退；确保每日维护即使未配置通知器也会刷新 `tls=1` 指纹；补齐 `adam apply` 证书复用检查、Prelude/握手超时/监听地址字段以及沙盒预演布局一致性。
-
-## v9.0 更新内容
-
-- 双语菜单、协议安装、服务维护与 `adam apply` 现由原生 Go 管理器运行。
-- 提供 Linux amd64、arm64、386 和 ARMv7 的静态 `adam-core` 与安装器。每个下载文件均提供对应的 SHA-256 校验值，发行版还提供 `SHA256SUMS` 汇总文件。
-- v8.9 主机可通过过渡脚本原地升级。后续可通过 `adam update-script` 更新 Go 管理器，更新时会保留上一版二进制以便回滚。
-
-## v8.9 更新内容
-
-以下内容对应已发布的 v8.9。
-
-- Nowhere Portal 向导持有维护锁时仍显示提示，带认证的 Vector SOCKS 输入不会回显。TLS=1 和 TLS=2 的连接报告包含实际的 Anywhere 分享与导入链接，并在信任参数齐全时输出已启用的 Vector 和 Egress 链接。
-- systemd 上的 Bash 和 adam-core 共用 Portal 声明式部署流程。应用时校验公网地址与 TLS 证书，默认保留现有共享密钥，服务启动失败时返回错误。请先安装 Nowhere 二进制。本机 Egress 服务通过 `adam install-egress` 安装。
-- 二进制安装与升级要求上游 SHA-256 校验值。Nowhere 通过同一次切换发布证书与私钥，服务激活失败时恢复原配置。
-
-## v8.8 更新内容
-
-v8.8 已合并至 `main`（`SCRIPT_VERSION="8.8"`、`CoreVersion="8.8-core"`、`TARGET_NW_VERSION="v3.5.0"`），包含 **三步核心升级** 与 **Nowhere v3.5.0 模块更新**：
-
-- **第一步：安全、TLS 与保活全面加固（`C1–C2`、`H1–H17`）**：
-  - **恢复期提权与符号链接漏洞修复（`C1`、`C2`）**：解包前通过 Python `tarfile` + 严格 Bash 兜底（`_restore_validate_archive`）与 `nowhere_env_safe` 拦截 `.env` 命令注入、危险 Fail2ban 指令（`action*`/`filter`/`logpath`）、`renewal-hooks/*`、`cert-sync.sh`、`renewal/*.conf` 钩子及 SUID/SGID/sticky 权限；`tar` 解包强制 `--no-same-owner --no-same-permissions`；符号链接仅允许规范化的 Let's Encrypt `live/*.pem -> ../../archive/*/*.pem`（根除 `//`、`/./`、`..` 与 ` -> ` 绕过）。
-  - **TLS 与 ACME 证书可靠性（`H1–H7`）**：双栈 IPv4/IPv6 DNS 校验（移除仅 IPv4 的 `--http-01-address 0.0.0.0`）、原子证书校验同步（取消 `0600` 降级兜底）、`$RENEWED_LINEAGE` 作用域 deploy hook、正确处理 `acme.sh` 退出码 `2`（未到期）与 `--ecc`/`--home`、同时巡检源证书与运行副本 `$CRT_RUNTIME` 过期/漂移、显式 `--cert-name`、可原子回滚的 `migrate-tls2`、80 端口续期哨兵（`/run/nowhere-certbot-renewing`）、`tls=1` 重启后指纹刷新与 `adam probe --local` SNI 保留。
-  - **保活、并发锁、自更新与各模块加固（`H8–H17`）**：Watchdog 一段重启限频（30 分钟上限 3 次）与 fail-closed 健康检查、BusyBox `flock` + 原子 `mkdir`+PID 回退锁、默认严格 SHA-256 自更新（`MAINT_SCRIPT_STRICT_SHA=1`）防降级与自动回滚、非 `source` 安全加载 `state_load` 且保留环境 `GITHUB_TOKEN`、非 systemd `/etc/cron.d/adam-maintain` 兜底、全局 `--lang zh|en` / `--yes` / `--non-interactive` / 非 root `--version`、`dangerous` 确认保护与重试上限（最多 3 次）、Xray `IPIfNonMatch` 防 SSRF、防火墙防 SSH 锁死、幽灵 Portal 识别修复，以及 Snell / Xray / Realm / Xray-Fwd / Caddy / CF Tunnel / 系统调优模块修复。
-- **第二步：统一证书注册中心、服务生命周期、端口注册表与 `adam apply`**：
-  - **统一证书注册中心（`adam certs [list|check|sync]`）**：单一 TCP-80 ACME 租约协调器（`cert_reg_acquire_port80` / `cert_reg_release_port80`）、原子校验同步（`cert_reg_sync_copy`）、`$RENEWED_LINEAGE` 作用域续期钩子与跨服务证书过期/漂移检查。
-  - **统一服务生命周期与多发行版完整支持（`adam caps`）**：统一识别 `debian` / `rhel` / `alpine` 与 `systemd` / `openrc` / `none` 初始化后端，RHEL/Rocky 自动引导 `epel-release`，提供最小权限 systemd 沙箱模板与 OpenRC 脚本生成，以及带健康检查自动回滚的原子二进制升级。
-  - **统一端口注册表（`adam ports [list|check|sync]`）**：汇总 SSH、Nowhere、Snell、Xray、Realm、Caddy 全部 TCP/UDP 端口作为单一真相源，支持冲突检测、UFW / `firewalld` 同步（含 SSH 防锁死保护）及 `net.ipv4.ip_local_reserved_ports` 持久化。
-  - **声明式无头部署（`adam apply`）**：非 `source` 安全解析配置档或 `--env`，支持 `--dry-run`、`--lang`、`--yes`、`--non-interactive`，一键复现 Nowhere（`tls=1`/`tls=2`）、Snell、自动维护与防火墙同步。
-- **第三步（v8.8）：Go 单二进制核心**：
-  - 零外部依赖的 Go 1.24 标准库（`CGO_ENABLED=0`）静态裁剪 ELF 二进制（`adam-core-linux-amd64` / `adam-core-linux-arm64`，`8.8-core`），原生实现 C1/C2 归档校验与 `restore`、OpenSSL 兼容的 AES-256-CBC PBKDF2-HMAC-SHA256（60 万次迭代）归档加密（`backup --encrypt --in/--out`）、`crypto/x509` Nowhere 证书检查/同步、`caps`、`ports [list|check|sync]`、完整 `backup`、声明式 `apply`（支持 `KEY=VAL` 与 `KEY="VAL"` 配置档）及与 Bash 同构的 `doctor [--json]`；交互 `menu` / 裸 `adam`、快捷命令（`zt`/`pz`/`cxpz`/`cq`）、实机 `restore`、`migrate-tls2`、ACME 证书签发续期与全部协议向导透明委派给 `/usr/local/bin/adam-nowhere-manager.sh`（详见 [ADR-001](docs/adr-single-binary-core.md)）。
-- **Nowhere `v3.5.0` 模块更新（`TARGET_NW_VERSION="v3.5.0"`）**：
-  - 新增 Morph 档位 `grade`（默认 `full` / `core`）与掩码算法 `cipher`（默认 `chacha` / `aes`），贯通 Portal / Egress 安装向导、配置/草稿持久化、`nowhere_env_safe`、独立参数校验、Portal / Vector / Egress / Anywhere 分享链接 / Probe URL 生成、`nowhere fingerprint`（携带 `NOW_MORPH_TCP_PRELUDE`）及 `adam apply`（`APPLY_NOWHERE_MORPH_GRADE`、`APPLY_NOWHERE_MORPH_CIPHER`）。
-  - 默认保持 `grade=full` + `cipher=chacha`（默认 URL 不附加冗余参数），现有 URL、密钥与证书保持不变，旧版 `v3.3.0` 配置可直接兼容加载。
-  - 扩展 `print_upgrade_notes` 中英双语升级提醒：覆盖 `v3.4.0`（`cipher=aes` 两端一致无协商/回退、QUIC 流控窗口调整为单流 `4 MiB` / 连接接收 `16/16/32 MiB` / 发送 `8/16/32 MiB`、Linux GNU 无 AVX `SIGILL` 修复）与 `v3.5.0`（`grade=core` 两端均须 ≥ `v3.5.0` 且 `grade`/`cipher` 完全一致）。
-- **继承 v8.7 体验与运维优化亮点**：
-  - 首次进入交互主菜单或安装任意组件（Snell / Xray / Realm / Caddy / Cloudflare Tunnel / Nowhere）均自动安装 `/usr/local/bin/adam`，彻底消除非 Nowhere 场景下的 `adam: command not found`。
-  - `adam probe [target] [--local]` 支持命令行传参与非交互默认目标，云厂商 NAT 无回流导致公网探测超时时自动回环 `127.0.0.1` 复测定位故障边界；`tls=1` 指纹读取改为优先按当前 PID 读 journalctl，零 `tls connection failed` 报错污染日志。
-  - `adam doctor` 在 `ss -p` 隐藏进程名时按托管端口自动回退识别监听、精简 Xray/Nowhere 版本展示、修复受限内核下 `ufw` 空白输出，`--json` 区分 `unconfigured` 与 `not-installed`；`xray`/`snell` 健康检查对只读 `ip_local_reserved_ports` 自动降级为提示。
-  - `xray_add_ss` 加密方式严格循环校验；ML-DSA-65 `pqv` 改为摘要展示且超长链接跳过不可扫二维码；主菜单中英文框线精准对齐并显示脚本版本号；Xray 转发统一 `[::]:PORT` 格式；Caddyfile 改用 Tab 缩进消除格式警告；手动 `adam watchdog` 输出健康反馈。
-- **继承 v8.6 全部核心能力**：
-  - CSPRNG 随机引擎、Xray REALITY 多 `shortIds` + ML-DSA-65 后量子签名 + RTT SNI 择优 + `adam xray edit` 热轮换、Snell v6 32–48 位变长 PSK、Nowhere `HANDSHAKE_TIMEOUT=auto`、全链路 `secure_curl` + SHA-256/512 + ELF 校验（兼容压缩 GitHub JSON 与 `mawk`）、8 项 systemd 沙箱加固、AES-256-CBC（PBKDF2 600k）加密备份恢复、两段式 Watchdog 自愈（30 分钟冷却）、`adam notify` 告警与 `adam export mihomo|singbox|surge` 多客户端导出。
-
----
 
 ## 主菜单
 
@@ -516,44 +415,6 @@ The XanMod kernel is `x86_64` only and cannot be used in container-based virtual
 
 ---
 
-## What's New in v9.9
-
-Installation and self-update now use public `vX.Y` releases and `adam-linux-<arch>` binaries.
-
-## What's New in v9.8
-
-- **Surge export gains VLESS**: Surge client export now includes vision, xhttp-reality, xhttp-tls and xhttp-cdn nodes (previously Snell/SS2022 only), mapping encryption, reality-mldsa65-verify and client-fingerprint (randomized/edge/ios normalized to chrome); nodes with invalid values are skipped whole instead of emitting partial lines.
-
-## What's New in v9.6
-
-- **Snell DNS stub fallback**: fresh installs whose first valid nameserver is a loopback stub (e.g. `127.0.0.53`) default Snell upstream DNS to `8.8.8.8, 1.1.1.1`; new ports inherit primary DNS, manual DNS is preserved across install/update/repair, and invalid upstreams (loopback/unspecified/multicast) are rejected.
-
-## What's New in v9.5
-
-**Outbound alerts.** Maintenance → 23 imports a local `0600` file into `/etc/adam/notify.json`. Example with a placeholder endpoint
-```json
-{"node_id":"edge","cooldown_hours":12,"channels":[{"kind":"webhook","url":"https://example.org/alerts"}]}
-```
-Use a node alias. Telegram needs `token` and `chat`, Bark needs an HTTPS push URL, and ntfy/webhook accept an HTTPS URL and optional bearer token. Keep credentials local. No listener is opened. Restart loops, certificate failures or expiry within 14 days, backup failures and audits use the same dispatcher. The cooldown is 6–24 hours (default 12). Recovery includes the suppressed count. Tests bypass cooldown. Protect `/var/lib/adam/notify-state.json` (0600).
-
-```text
-adam notify status --json
-adam notify test --json
-adam integrity init --json
-adam integrity verify --notify --json
-adam doctor --smoke --json
-adam fleet audit --baseline /etc/adam/fleet-baseline.json --nodes edge,exit --notify --json
-adam fleet upgrade --core realm --version v2.9.7 --canary --canary-node edge --dry-run --json
-adam export render --all --out ./profiles-new --json
-adam fleet relink --node exit --new-ip 203.0.113.10 --json
-```
-
-**Integrity and rollout.** Initialize only on a trusted machine. Maintenance → 24 captures SHA-256 digests and unit, cron and container allowlists in `/var/lib/adam/integrity.json`. Reinitializing accepts the current state. Verification is read-only. On each Snell target put the trusted extracted binary SHA-256 in `/etc/adam/snell.sha256` (0600). Daily maintenance checks an existing baseline and fleet inventory. An optional fleet baseline (0600) looks like `{"versions":{"realm":"v2.9.7"},"zram":true,"realm_udp_timeout":60}`. Preview first. Replace `--dry-run` with `--yes` to deploy, adding `--canary-only` to stop after the pilot. Each host must pass integrity, version and listener checks. Failure stops rollout. Exit codes are 1 runtime/SSH, 2 input/permissions, 10 drift, 11 integrity, 12 rollback verified and 13 rollback failed. For 13 check `alert_failed` and intervene immediately.
-
-**Offline profiles and migration.** Choose a new directory. Use `--client surge|egern|mihomo|singbox` instead of `--all` for one file. A trusted local `--template` wraps `{{.Body}}` and may use `{{.Client}}` and `{{.Count}}`. Use `--override-addr host:port` locally or `--fragments DIR --inventory FILE` with private (0600) `DIR/<alias>/{surge,mihomo,singbox}.raw` from `adam export --format FORMAT --raw`. Egern uses Surge data. Only paths, counts and digests appear in JSON. The files contain credentials.
-
-Inventory `Via` describes client chains. Declare physical Realm edges separately in `<inventory>.relays.json` (0600), for example `[{"from":"edge","to":"exit","rule":"001","target_host":"exit.example.org","target_port":443,"protocol":"xray","send_proxy":false}]`. Use the actual rule ID and current target. Never enable PROXY for Snell. Review the preview before adding `--apply --yes --re-export`. On restore with `--node` and `--new-ip`, confirm the relink or explicitly add `--relink` for automation. Verify SSH host keys first.
-
 ### Core versions and fleet management
 
 **12) Core versions** manages Xray, Realm, Snell and Nowhere. Use `adam core set xray --tag v26.11.9`, `adam core list xray`, `adam core rollback xray --index 1` (or 2) and `adam core unlock xray`. Set up the Nowhere role first. For Snell supply `--sha256` with the trusted SHA-256 of the extracted executable. A pin suppresses automatic upgrades. Xray tests the current configuration using the candidate. The version manager smoke-tests the other cores in an isolated Linux network namespace, so an unavailable namespace blocks replacement. Snapshots in `/var/lib/adam/core-history` contain credentials, configuration and binaries, including Xray geo data. Protect this directory.
@@ -587,72 +448,6 @@ Fleet archives are limited to 512 MiB before encryption. Repeated and leading/tr
 Backups contain configuration only. Existing native executables are retained. Missing cores use target-architecture packages with recorded versions where available (Xray uses its installer channel). Check old configuration compatibility before restoring. If the old build is unavailable, install a compatible native build first. Snell publishes no trusted SHA-256. Automatic provisioning uses the normal HTTPS, archive, architecture and version checks and records a local audit hash. For strict verification, preinstall with `adam core set snell --tag VERSION --sha256 HASH` using a trusted digest of the **target architecture’s extracted executable**. Never reuse a different architecture’s digest.
 
 **Xray core options.** Update global settings with `adam xray options --json '{"loglevel":"warning","domainStrategy":"AsIs","udp":true,"fragment":false,"noise":false,"mux":0,"dns":{"servers":["1.1.1.1"],"queryStrategy":"UseIP","disableCache":false},"sockopt":{"tcpKeepAliveIdle":60,"tcpFastOpen":false}}'`. Mux requires a non-Vision VLESS outbound. Managed exit routing retains control of DNS. Sniffing applies to all nodes. Add `"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true}` to the same JSON object. UDP controls default direct traffic only. Residential and CN blocking rules take priority. Omitted keys stay unchanged. Use false or zero to disable, null to remove one option, or `--reset` to clear all. Client links stay unchanged.
-
-## What's New in v9.3
-
-- **Snell v6 hardening**: latest-version discovery now re-probes from the release-notes result, covers `rc1` and cross-patch prereleases, accepts hyphenated tags, and distinguishes network failures from 404s, so the newest test/stable build is found reliably. ARMv7 now gets an explicit error (official v6 dropped `linux-armv7l`). Health checks compare versions via `version.txt` with a longer timeout.
-- **Snell update safety**: new `SNELL_AUTO_UPDATE_POLICY` (`all` / `stable-only` / `notify-only`), beta-channel auto-update defaults off in the wizard, and newer-major / prerelease upgrades surface as alerts instead of applying silently. `unsafe-raw` now defaults to a loopback listen address; public binds require explicit opt-in.
-- **Snell configuration**: custom DNS upstream (`dns`) and `egress-interface` (with systemd/OpenRC capability injection), `--listen-host`, legacy `obfs`/`ipv6` keys stripped on write, Surge export emits `mode=` only for v6+, reuse/TFO controls, extra ports editable in place, per-port logs with `SNELL_LOG_LEVEL`, deeper health checks, and an append-only download SHA-256 audit log.
-  - On fresh installs, if the first valid nameserver in `/etc/resolv.conf` is a loopback stub (e.g. `127.0.0.53`), Snell defaults to `8.8.8.8, 1.1.1.1`. Otherwise it uses the system resolver. Override with `--dns-servers 9.9.9.9,1.1.1.1` or select system DNS with `-` or `none`. New ports inherit the primary DNS unless overridden. Existing settings and the system resolver file are preserved.
-- **Nowhere upstream alignment**: upstream is still `v3.6.1`; share links now always carry explicit `net=tcp` (UDP already carried `net=udp`), matching the upstream share-URL clarification.
-
-## What's New in v9.1
-
-- **Nowhere `v3.6.1` Support & Protocol Alignment (`TARGET_NW_VERSION="v3.6.1"`)**:
-  - Updated default Morph profile to `grade=core` + `cipher=aes` across Portal/Egress wizards, Egress URL parsing, and `adam apply`, matching upstream `v3.6.0+` defaults.
-  - Service URLs (`portal://`, `vector://`, `egress://`, `nowhere fingerprint`), `nowhere://` share links, `anywhere://` deep links, and QR codes now always emit explicit `morph=1&grade=<grade>&cipher=<cipher>` (or `morph=0`) parameters so `v3.5.x`/`v3.6.x` peers and clients never silently diverge.
-  - Added breaking-upgrade protection across the `v3.6.0` boundary (UDP Socket Extension wire format break and Morph default flip): automatic maintenance blocks silent upgrades from `< v3.6.0` to `>= v3.6.0`, interactive `update` / `select-version` prompt for peer confirmation, non-interactive upgrades require `--peers-upgraded`, and bilingual upgrade notes cover `v3.6.0` and `v3.6.1` (Direct UDP per-Flow LRU cache).
-- **Nowhere Reliability & UX Fixes**:
-  - Fixed empty Morph Prelude display in `config.txt` and `adam config` (`MORPH_TCP_PRELUDE_VALUE` / `MORPH_UDP_PRELUDE_VALUE`), init-aware common command hints (`systemd` / OpenRC / container), and `adam logs` messaging without systemd/OpenRC.
-  - Fixed `backup` / `restore` archive validation to preserve `acme.sh` (`letsencrypt-dns`) certificates under `/etc/nowhere/certs/<domain>/*.pem`, and added an upfront `acme.sh` installation check with clear guidance in wizard and ACME flows.
-  - Fixed `adam nowhere-repair` on Egress to preserve `EGRESS_HANDSHAKE_TIMEOUT` as `NOW_HANDSHAKE_TIMEOUT`, and made `tls=1` share-link rendering degrade gracefully when the runtime TLS pin is temporarily missing (still printing available links with a warning).
-  - Fixed Egress URL parser and paste sanitizer to follow upstream "first recognized duplicate wins" semantics, fixed `adam doctor` false positives for `0640` `/etc/nowhere/.service.env` under OpenRC, added targeted root fallback for unprivileged bind failures, ensured daily maintenance always refreshes `tls=1` pin even without a notifier, and aligned `adam apply` (certificate reuse check, prelude/timeout/listen-host fields, and staging layout).
-
-## What's New in v9.0
-
-- The native Go manager now runs the bilingual menus, protocol installers, service maintenance, and `adam apply`.
-- The release ships static `adam-core` and bootstrap binaries for Linux amd64, arm64, 386, and ARMv7. Each download has a SHA-256 checksum, and the release includes a `SHA256SUMS` manifest.
-- v8.9 hosts can upgrade in place through the transition script. Go installations can use `adam update-script` for future updates and retain the previous binary for rollback.
-
-## What's New in v8.9
-
-The following describes the published v8.9 release.
-
-- Nowhere's Portal wizard shows prompts while holding its maintenance lock and hides authenticated Vector SOCKS input. TLS=1 and TLS=2 connection reports include concrete Anywhere share and import links, plus enabled Vector and Egress links when their trust settings are available.
-- Portal apply on systemd uses the same deployment path from Bash and adam-core. It validates the public address and TLS certificate, retains the existing shared key unless explicitly replaced, and reports activation failures. Install the Nowhere binary before applying. Use `adam install-egress` for a local Egress service.
-- Binary installs and updates require an upstream SHA-256 digest. Nowhere stages service changes, switches certificate generations as a pair, and restores the previous deployment when activation fails.
-
-## What's New in v8.8
-
-Release v8.8 is merged directly into `main` (`SCRIPT_VERSION="8.8"`, `CoreVersion="8.8-core"`, `TARGET_NW_VERSION="v3.5.0"`) and brings **three core upgrade steps** plus the **Nowhere v3.5.0 module update**:
-
-- **Step 1 — Security, TLS & Keepalive Hardening (`C1–C2`, `H1–H17`)**:
-  - **Restore-Time Security (`C1`, `C2`)**: Pre-extract static & content validation (`_restore_validate_archive` via Python `tarfile` + strict Bash fallback) and `nowhere_env_safe` reject `.env` shell injection, unsafe Fail2ban directives (`action*`, `filter`, `logpath`), `renewal-hooks/*`, `cert-sync.sh`, `renewal/*.conf` hooks, and SUID/SGID/sticky bits; extraction enforces `--no-same-owner --no-same-permissions`; symlinks are restricted to canonical Let's Encrypt `live/*.pem -> ../../archive/*/*.pem` targets only (eliminating `//`, `/./`, `..`, and ` -> ` bypasses).
-  - **TLS & ACME Reliability (`H1–H7`)**: Dual-stack IPv4/IPv6 DNS validation (removes IPv4-only `--http-01-address 0.0.0.0`), atomic verified cert sync (no `0600` downgrade fallback), `$RENEWED_LINEAGE`-scoped deploy hooks, `acme.sh` exit code `2` (not due) + `--ecc` + `--home` handling, source + runtime (`$CRT_RUNTIME`) expiry/drift checks, explicit `--cert-name`, hardened `migrate-tls2` with atomic rollback, port-80 renewal sentinel (`/run/nowhere-certbot-renewing`), `tls=1` pin refresh on restart, and `adam probe --local` SNI preservation.
-  - **Keepalive, Locking, Self-Update & Module Hardening (`H8–H17`)**: Watchdog Stage-1 restart cap (3/30 min) & fail-closed `nowhere_healthy`, BusyBox `flock` + atomic `mkdir`+PID fallback locking, strict SHA-256 self-update (`MAINT_SCRIPT_STRICT_SHA=1`) with downgrade refusal & rollback, non-`source` `state_load` + env `GITHUB_TOKEN` preservation, non-systemd `/etc/cron.d/adam-maintain` fallback, global `--lang zh|en` / `--yes` / `--non-interactive` / non-root `--version`, `dangerous` confirmation guard & max-3 retry cap, Xray `IPIfNonMatch` SSRF defense, SSH lockout abort guard, ghost-Portal detection fix, and Snell / Xray / Realm / Xray-Fwd / Caddy / CF Tunnel / Tuning fixes.
-- **Step 2 — Unified Certificate Registry, Service Lifecycle, Port Registry & `adam apply`**:
-  - **Unified Cert Registry (`adam certs [list|check|sync]`)**: Single TCP-80 ACME lease coordinator (`cert_reg_acquire_port80` / `cert_reg_release_port80`), atomic verified cert sync (`cert_reg_sync_copy`), `$RENEWED_LINEAGE`-scoped deploy hooks, and cross-service expiry/drift monitoring.
-  - **Unified Service Lifecycle & Multi-Distro Completeness (`adam caps`)**: Unified `debian` / `rhel` / `alpine` detection, `systemd` / `openrc` / `none` init abstraction, automatic RHEL/Rocky `epel-release` bootstrap, minimal systemd sandbox profiles + OpenRC script generator, and atomic binary upgrades with automatic rollback.
-  - **Unified Port Registry (`adam ports [list|check|sync]`)**: Single TCP/UDP port truth table across SSH, Nowhere, Snell, Xray, Realm, and Caddy with conflict checks, UFW & `firewalld` synchronization (with SSH lockout guard), and `net.ipv4.ip_local_reserved_ports` persistence.
-  - **Declarative / Headless `adam apply`**: Non-`source` answer-file / `--env` deployment engine supporting `--dry-run`, `--lang`, `--yes`, and `--non-interactive` across Nowhere (`tls=1` & `tls=2`), Snell, maintenance timers, and firewall sync.
-- **Step 3 — Go Single-Binary Core (`adam-core`, `adam-bootstrap.sh`)**:
-  - Zero-dependency Go 1.24 stdlib (`CGO_ENABLED=0`) static stripped ELF binaries for `linux/amd64` and `linux/arm64` (`adam-core 8.8-core`) implementing native C1/C2 tar validation, OpenSSL-interoperable AES-256-CBC PBKDF2-HMAC-SHA256 (600,000-iter) archive encryption (`backup --encrypt --in/--out`) & `restore`, native `crypto/x509` Nowhere cert inspection/sync, `caps`, `ports [list|check]`, declarative `apply` (accepting `KEY=VAL` and `KEY="VAL"` profiles), `doctor [--json]`, and transparent delegation to `/usr/local/bin/adam-nowhere-manager.sh` for interactive `menu` / bare `adam`, shortcuts (`zt`/`pz`/`cxpz`/`cq`), `ports sync`, full `backup`, `migrate-tls2`, ACME cert flows, and protocol wizards (see [ADR-001](docs/adr-single-binary-core.md)).
-- **Nowhere `v3.5.0` Module Update (`TARGET_NW_VERSION="v3.5.0"`)**:
-  - Added Morph `grade` (`full` default / `core`) and `cipher` (`chacha` default / `aes`) across Portal & Egress wizards, saved config/draft files, `nowhere_env_safe`, independent sanitization, Portal / Vector / Egress / Anywhere share-link / Probe URL builders, `nowhere fingerprint` calls (with `NOW_MORPH_TCP_PRELUDE`), and declarative `adam apply` (`APPLY_NOWHERE_MORPH_GRADE`, `APPLY_NOWHERE_MORPH_CIPHER`).
-  - Defaults remain `grade=full` + `cipher=chacha` (omitted from default URLs), keeping existing URLs, keys, and certificates unchanged and ensuring legacy `v3.3.0` configs load cleanly.
-  - Extended `print_upgrade_notes` with bilingual `v3.4.0` (`cipher=aes`, no negotiation/fallback, QUIC flow-control windows `4 MiB` stream / `16/16/32 MiB` conn / `8/16/32 MiB` send, Linux GNU non-AVX `SIGILL` fix) and `v3.5.0` (`grade=core`, matching `grade` & `cipher` on both peers) reminders.
-- **Included from v8.7**:
-  - Automatic `/usr/local/bin/adam` shortcut bootstrap on first interactive menu launch and across every component installer (Snell, Xray, Realm, Caddy, Cloudflare Tunnel, Nowhere).
-  - Enhanced `adam probe [target] [--local]` with CLI arguments, non-TTY defaults, and automatic loopback (`127.0.0.1`) diagnosis when cloud NAT lacks hairpinning; journal-first TLS fingerprint lookup eliminating spurious `tls connection failed` log noise.
-  - Container / `hidepid` resilient diagnostics: `adam doctor` falls back to managed-port matching when `ss -p` hides process names, formats concise versions, reports restricted `ufw` clearly, and distinguishes `unconfigured` vs `not-installed` in `--json`; `xray`/`snell` health checks downgrade read-only `ip_local_reserved_ports` cleanly.
-  - Strict cipher validation in `xray_add_ss`, compact ML-DSA-65 `pqv` summary & QR length guard (`>1200` chars), tab-formatted Caddyfile (0 Caddy format warnings), bracketed `[::]:PORT` Xray forward display, aligned bilingual menu banner with script version, and interactive `adam watchdog` summary.
-- **Included from v8.6**:
-  - **CSPRNG Engine**: Cryptographic randomness across keys, ports, shortIds, paths, and Snell 32–48 char PSKs.
-  - **Protocol Anti-Fingerprinting & Post-Quantum**: Xray REALITY multi-shortIds, CSPRNG `spiderX`, `maxTimeDiff: 60000`, ML-DSA-65 (`&pqv=`), RTT latency-ranked SNI selection, XHTTP `xPaddingBytes`, ECDSA P-256 self-signed certs, and `adam xray edit` hot-rotation; Nowhere `HANDSHAKE_TIMEOUT=auto`.
-  - **Supply-Chain & Runtime Security**: `secure_curl` (HTTPS TLS ≥ 1.2), official SHA-256/SHA-512 + native ELF verification (minified GitHub JSON & `mawk` compatible), systemd 8-directive sandbox hardening, `.sha256`-verified self-update, and AES-256-CBC (PBKDF2 600k) encrypted backups.
-  - **Observability & Self-Healing**: Two-stage Watchdog self-healing (30-min cooldown), `adam notify` (Telegram/Bark/Webhook), NTP sync check, `adam doctor --json`, and `adam export mihomo|singbox|surge`.
-
----
 
 ## Main Menu
 
