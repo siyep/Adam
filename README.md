@@ -30,3 +30,9 @@ curl -fsSL https://raw.githubusercontent.com/siyep/Adam/main/install.sh | sudo b
 ## 原创声明
 
 本项目全部为原创内容，未引用或复制任何第三方项目源码。闭源分发，只提供编译好的程序。
+
+## Hy2+FEC 客户端
+
+Windows / macOS 客户端在 Release 下载（hy2fec-client-*.zip，Apple Silicon 选 arm64）。
+服务端 adam menu 菜单 14 开启 FEC 并导出 hy2fec:// 链接，解压客户端双击 start 脚本选 1 粘贴链接即可连接，应用设 SOCKS5 127.0.0.1:1080。
+Surge 等标准客户端直连会自动降级为普通 hy2，无 FEC。
