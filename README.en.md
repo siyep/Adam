@@ -30,3 +30,9 @@ Bilingual UI: `adam lang zh` / `adam lang en`.
 ## Originality
 
 This project is entirely original work. No third-party source code was copied or referenced. Closed-source distribution, compiled binaries only.
+
+## Hy2+FEC Client
+
+Download the Windows / macOS client from Releases (hy2fec-client-*.zip, arm64 for Apple Silicon).
+Enable FEC in adam menu item 14 on the server and export the hy2fec:// link, unzip the client, run the start script, choose 1 and paste the link. Point apps to SOCKS5 127.0.0.1:1080.
+Standard clients such as Surge downgrade to plain hy2 without FEC.
